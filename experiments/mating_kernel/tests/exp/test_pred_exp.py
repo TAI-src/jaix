@@ -7,6 +7,7 @@ from jaix.env.utils.problem.re_problem.reproblem_adapter import (
     REProblemConfig,
 )
 
+from mating_kernel.exp.utils.factory import ResultsConfig
 from mating_kernel.problems.mo_tracking import make_tracked
 from mating_kernel.problems.problem_info import ProblemInfo
 import pytest
@@ -169,14 +170,41 @@ def test_post_process_batches(tmp_path, setting_name):
     PredExperiment._run_batches(batches)
     post_files = PredExperiment._post_process_batches(batches)
     assert len(post_files) == 1
-    assert len(post_files[0]) == 4
-    for f in post_files[0]:
-        assert Path(f).exists()
-        if f.endswith(".csv"):
-            data = pd.read_csv(f)  # Check if the file can be read as a CSV
-            assert not data.empty  # Check if the DataFrame is not empty
-            assert "cv_score_mean" in data.columns  # Check for expected column
-            assert "cv_score_std" in data.columns  # Check for expected column
-            assert "setting" in data.columns  # Check for expected column
-            assert "pid" in data.columns  # Check for expected column
-            assert "RE22" in data["pid"].values  # Check for expected pid value
+    assert len(post_files[0]) == 1  # just the summary file
+    assert Path(post_files[0][0]).exists()
+    data = pd.read_csv(post_files[0][0])
+    assert not data.empty  # Check if the DataFrame is not empty
+    assert "cv_score_mean" in data.columns  # Check for expected column
+    assert "cv_score_std" in data.columns  # Check for expected column
+    assert "setting" in data.columns  # Check for expected column
+    assert "pid" in data.columns  # Check for expected column
+    assert "RE22" in data["pid"].values  # Check for expected pid value
+
+
+def test_produce_results(tmp_path):
+    total_lines = 0
+    for setting_name in common_settings.keys():
+        settings = common_settings[setting_name]
+        batches = make_batches(tmp_path, settings)
+        PredExperiment._run_batches(batches)
+        post_files = PredExperiment._post_process_batches(batches)
+        assert len(post_files) == 1
+        assert len(post_files[0]) == 1  # just the summary file
+        assert Path(post_files[0][0]).exists()
+
+        df = pd.read_csv(post_files[0][0])
+        total_lines += len(df)
+
+    config = ResultsConfig(input_dirs=[tmp_path], out_dir=tmp_path)
+    result_files = PredExperiment._produce_results(config)
+    assert len(result_files) == 1
+    assert len(result_files[0]) == 1 + 2  # "summary file + 2 plots"
+    summary_file = result_files[0][0]
+    assert Path(summary_file).exists()
+    df = pd.read_csv(summary_file)
+    assert (
+        len(df) == total_lines
+    )  # Check if the number of lines matches the total from all summary files
+
+    for plot_file in result_files[0][1:]:
+        assert Path(plot_file).exists()  # Check if each plot file exists

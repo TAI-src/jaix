@@ -17,6 +17,7 @@ from mating_kernel.exp.utils.pre_pred_exp import (
 )
 from mating_kernel.exp.utils.pred import run_analysis
 from mating_kernel.plots.heatmap import plot_heatmap
+from mating_kernel.exp.utils.factory import ResultsConfig
 
 logger = logging.getLogger(__name__)
 
@@ -149,35 +150,43 @@ class PredExperiment(Experiment):
         res_names = "_".join(sorted(set(names)))
         out_file = out_dir / f"summary_{res_names}.csv"
         df.to_csv(out_file)
+        return [
+            [str(out_file)]
+        ]  # Return as a list of lists to maintain consistency with other methods
 
-        # combine all summary files in the same directory into one summary file
-        # FIXME: A bit dirty, but needs this until we can combine true/false batches
-        summary_file = out_dir / "cv_results_agg.csv"
-        if summary_file.exists():
-            df.to_csv(summary_file, mode="a", header=False, index=False)
-        else:
-            df.to_csv(summary_file, index=False)
+    @staticmethod
+    def _produce_results(config: ResultsConfig, **kwargs) -> list[list[str]]:
+        # combine all summary files in the input directory into one summary file
+        summary_file = Path(config.out_dir) / "cv_results_agg.csv"
 
-        file_paths = [[str(out_file), str(summary_file)]]
+        csv_files = [
+            f for d in config.input_dirs for f in Path(d).rglob("summary_*.csv")
+        ]
+        # read all csv files into a single dataframe
+        df_list = [pd.read_csv(f) for f in csv_files]
+        df = pd.concat(df_list, ignore_index=True)
+        # write the combined dataframe to a csv file
+        df.to_csv(summary_file, index=False)
+
+        out_files = [str(summary_file)]
+        # plot heatmaps for each of the cv_score_mean and cv_score_std
         for val in ["cv_score_mean", "cv_score_std"]:
             # replace extreme outliers for plotting with nan
             # values that are smaller than 0, and larger than 10.
             df[val] = df[val].apply(lambda x: x if 0 <= x <= 10 else np.nan)
-            # FIXME: Should be plotting the agg df
             file_path = plot_heatmap(
                 source_df=df,
                 max_grid=None,
                 grid_colx="pid",
                 grid_coly="setting",
                 hue_col=val,
-                output_dir=out_dir,
+                output_dir=config.out_dir,
                 file_prefix=val,
                 cmap_pal="viridis",
                 annot=False,
             )
-            file_paths[0].append(str(file_path))
-
-        return file_paths
+            out_files.append(str(file_path))
+        return [out_files]
 
     @staticmethod
     def _run_batch(batch: Batch, **kwargs) -> list[str]:
