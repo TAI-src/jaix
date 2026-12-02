@@ -197,14 +197,13 @@ def test_produce_results(tmp_path):
 
     config = ResultsConfig(input_dirs=[tmp_path], out_dir=tmp_path)
     result_files = PredExperiment._produce_results(config)
-    assert len(result_files) == 1
-    assert len(result_files[0]) == 1 + 2  # "summary file + 2 plots"
-    summary_file = result_files[0][0]
+    assert len(result_files) == 1 + 2  # "summary file + 2 plots"
+    summary_file = result_files[0]
     assert Path(summary_file).exists()
     df = pd.read_csv(summary_file)
     assert (
         len(df) == total_lines
     )  # Check if the number of lines matches the total from all summary files
 
-    for plot_file in result_files[0][1:]:
+    for plot_file in result_files[1:]:
         assert Path(plot_file).exists()  # Check if each plot file exists

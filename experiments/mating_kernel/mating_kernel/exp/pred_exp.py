@@ -148,6 +148,7 @@ class PredExperiment(Experiment):
         df = df.reset_index()
         out_dir = batches[0].out_dir.parent
         res_names = "_".join(sorted(set(names)))
+        # NOTE: If the naming scheme is changed here, it also needs to be changed in the _produce_results method below, since it looks for files with the same prefix.
         out_file = out_dir / f"summary_{res_names}.csv"
         df.to_csv(out_file)
         return [
@@ -155,7 +156,7 @@ class PredExperiment(Experiment):
         ]  # Return as a list of lists to maintain consistency with other methods
 
     @staticmethod
-    def _produce_results(config: ResultsConfig, **kwargs) -> list[list[str]]:
+    def _produce_results(config: ResultsConfig, **kwargs) -> list[str]:
         # combine all summary files in the input directory into one summary file
         summary_file = Path(config.out_dir) / "cv_results_agg.csv"
 
@@ -186,7 +187,7 @@ class PredExperiment(Experiment):
                 annot=False,
             )
             out_files.append(str(file_path))
-        return [out_files]
+        return out_files
 
     @staticmethod
     def _run_batch(batch: Batch, **kwargs) -> list[str]:
