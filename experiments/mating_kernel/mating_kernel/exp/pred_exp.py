@@ -150,7 +150,11 @@ class PredExperiment(Experiment):
         res_names = "_".join(sorted(set(names)))
         # NOTE: If the naming scheme is changed here, it also needs to be changed in the _produce_results method below, since it looks for files with the same prefix.
         out_file = out_dir / f"summary_{res_names}.csv"
-        df.to_csv(out_file)
+        if out_file.exists():
+            logger.warning(
+                f"Summary file {out_file} already exists. It will be overwritten."
+            )
+        df.to_csv(out_file, index=False)
         return [
             [str(out_file)]
         ]  # Return as a list of lists to maintain consistency with other methods

@@ -1,5 +1,22 @@
 # Mating Kernel
 
+## Experiements Framework
+
+Note this will be moved to a separate repo in the future, but for now it is part of this repo.
+
+We define a generic framework for running experiments on suites of problems. The framework is designed to be flexible and extensible, allowing for easy addition of new problem suites, algorithms, and experiment types.
+
+Each experiment type can run in multiple modes:
+
+- RUN: Run the experiment with the given settings and save the results.
+- CHECK: Check if the results already exist and are complete.
+- PP: Post-process the results for a single setting and generate summary statistics.
+- RESULTS: Produce summary results for all settings and generate plots.
+
+The number of runs is automatically determined by the number of problems in the suite, the number of repetitions, and the number of settings. A single such run is called a batch.
+
+If a number of batches is specified, these batches are split into multiple jobs, which can be run in parallel. The number of batches is specified by the `--num_batches` argument, and the specific batch to run is specified by the `--nth` argument. Alternatively, the batches can be grouped using the `--group_by` argument, a list of attributes to group the batches by. In this case, the `--nth` argument specifies which group to run.
+
 ## Entrypoint
 
 All experiments can be started via `run_exp.py`.
