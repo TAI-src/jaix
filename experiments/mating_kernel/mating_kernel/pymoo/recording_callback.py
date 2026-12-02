@@ -63,4 +63,5 @@ class RecordingCallback(Callback):
             result_dict["archive_stats"] = [
                 algorithm.problem.static_problem.get_archive_stats()
             ]  # Adding as a list to maintain consistency with other recorded attributes
+        result_dict["iter"] = len(self.data["record_stats"]) + 1
         self.data["record_stats"].append(result_dict)
