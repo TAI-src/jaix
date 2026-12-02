@@ -8,7 +8,7 @@ import pandas as pd
 
 from mating_kernel.exp.exp import Experiment
 from mating_kernel.exp.utils.batch import Batch
-from mating_kernel.exp.utils.factory import ExperimentMode
+from mating_kernel.exp.utils.factory import ExperimentMode, ResultsConfig
 from mating_kernel.exp.utils.pre_pred_exp import (
     get_data,
     get_features,
@@ -17,7 +17,6 @@ from mating_kernel.exp.utils.pre_pred_exp import (
 )
 from mating_kernel.exp.utils.pred import run_analysis
 from mating_kernel.plots.heatmap import plot_heatmap
-from mating_kernel.exp.utils.factory import ResultsConfig
 
 logger = logging.getLogger(__name__)
 
