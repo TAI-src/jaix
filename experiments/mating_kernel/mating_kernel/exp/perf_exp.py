@@ -225,7 +225,9 @@ class PerfExperiment(Experiment):
     def get_result_set(input_dirs: list[Path]) -> ResultSet:
         res_set = ResultSet()
         for in_dir in input_dirs:
+            logger.debug(f"Loading results from {in_dir}")
             in_res_set = ResultSet.from_directory(in_dir)
+            logger.debug(f"Loaded {in_res_set} from {in_dir}")
             # rename the algorithm name in each result to the directory name, so that the plots can be distinguished by a human readable name
             algorithm_name = Path(in_dir).name
             for res in in_res_set:
@@ -237,6 +239,7 @@ class PerfExperiment(Experiment):
     def _produce_results(config: ResultsConfig, **kwargs) -> list[str]:
         # Build up result set from all input directories, i.e. across all runs of the experiment
         res_set = PerfExperiment.get_result_set(config.input_dirs)
+        logger.debug(f"Final result set: {res_set}")
         plots = plot_rt(
             results=res_set,
             indicator_specs=PerfExperiment.INDICATOR_SPECS,
