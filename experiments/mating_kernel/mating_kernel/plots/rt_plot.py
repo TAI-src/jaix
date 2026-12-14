@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -6,6 +7,8 @@ from cocoviz import (
     ResultSet,
     rtpplot,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def plot_rt(
@@ -18,6 +21,7 @@ def plot_rt(
     for problem, by_prob in results.by_problem_name():
         for ind_col, lib in indicator_specs:
             ind = Indicator(ind_col, larger_is_better=lib)
+            logger.debug(f"Plotting RT for {problem} with indicator {ind_col}")
             ax = rtpplot(by_prob, ind)
             # save the plot to a file
             file_name = (

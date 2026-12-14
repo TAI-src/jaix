@@ -25,11 +25,14 @@ def main():
     )
     args, unknown_args = parser.parse_known_args()
 
+    log_level = getattr(logging, args.log_level.upper(), logging.WARNING)
     # Set up logging
     logging.basicConfig(
-        level=getattr(logging, args.log_level),
+        level=log_level,
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     )
+    # Matplotlib logging can be very verbose, so we set it to a minimum of WARNING
+    logging.getLogger("matplotlib").setLevel(max(log_level, logging.WARNING))
 
     experiment_class = EXPERIMENTS[args.experiment]
     experiment_class.run_from_args(unknown_args)
