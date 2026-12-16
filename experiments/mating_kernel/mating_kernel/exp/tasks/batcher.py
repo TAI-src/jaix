@@ -9,7 +9,7 @@ class BatcherConfig(Config):
         *,
         num_batches: int | None = None,
         batch_size: int | None = None,
-        attributes: list[str] | None = None
+        attributes: list[str] | None = None,
     ):
         super().__init__()
         # only one of num_batches, batch_size, or attributes should be specified
