@@ -3,57 +3,61 @@ import json
 import hashlib
 from mating_kernel.problems.problem_info import ProblemInfo
 import logging
+from enum import Enum
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
+
+
+class TaskState(Enum):
+    CD = "COMPLETED"
+    F = "FAILED"
+    CA = "CANCELLED"
+    TO = "TIMEOUT"
+    OOM = "OUT_OF_MEMORY"
+    NF = "NODE_FAIL"
+    BF = "BOOT_FAIL"
+    DL = "DEADLINE"
+    PR = "PREEMPTED"
+    PD = "PENDING"
+    R = "RUNNING"
+    CG = "COMPLETING"
+    CF = "CONFIGURING"
+    S = "SUSPENDED"
+    ST = "STOPPED"
+    SO = "STAGE OUT"
+    RQ = "REQUEUED"
+    RS = "RESIZING"
+    RV = "REVOKED"
+    PL = "PLANNED"
 
 
 class Task(BaseModel):
     task_id: int
     exp_id: str
-    slurm_id: str
-    type: str
-    seed: int | None = None
-    state: int = -1  # -1 is not started, otherwise job state from slurm
+    seed: int
+    exp_step_dir: str | Path
+    batch_id: int | None
+    batch_pos: int | None
+    slurm_id: str | None = None
+    state: TaskState = TaskState.PL
     out_files: list[str] = []
-    model_config = ConfigDict(
-        extra="allow", arbitrary_types_allowed=True
-    )  # allow extra fields in the model
+    pid: str | None = None
+    start_time: float | None = None
+    end_time: float | None = None
+    time_taken: float | None = None
 
     @property
     def uid(self) -> str:
         """
         Generate a unique name for the task based on its identifiers.
         """
-        hashed_settings = hash_dict(self.settings)
-        return f"{self.exp_id}_{hashed_settings}_{self.task_id}_{self.seed}"
+        pid = f"_{self.pid}" if self.pid else ""
+        return f"{self.exp_id}_{self.task_id}{pid}_{self.seed}"
 
     @property
-    def settings(self) -> dict:
-        return self.model_extra or {}
-
-    @property
-    def done(self) -> bool:
+    def out_dir(self) -> Path:
         """
-        Check if the task is done based on its state.
+        Get the output directory for the task.
         """
-        return self.state == 0
-
-
-class ProblemTask(Task):
-    pinfo: ProblemInfo
-    suite_config: dict
-
-
-def hash_dict(d: dict, length: int = 12) -> str:
-    """
-    Hash a dictionary to create a unique identifier.
-    The dictionary is first converted to a JSON string with sorted keys to ensure consistent hashing.
-    """
-    dict_str = json.dumps(d, sort_keys=True)
-    hash_str = hashlib.sha256(dict_str.encode()).hexdigest()
-    if length < len(hash_str):
-        return hash_str[:length]  # Return the first `length` characters of the hash
-    else:
-        return (
-            hash_str  # Return the full hash if length is greater than the hash length
-        )
+        return Path(self.exp_step_dir) / self.uid

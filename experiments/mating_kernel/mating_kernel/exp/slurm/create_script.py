@@ -1,17 +1,14 @@
 from ttex.config import Config
 from mating_kernel.exp.utils.factory import ExperimentMode
+from pathlib import Path
+from mating_kernel.exp.exp_step import ExperimentStep
 
 
-class SlurmScriptConfig(Config):
+class SlurmConfig(Config):
     def __init__(
         self,
         duration: str,
         mail_user: str,
-        job_name: str,
-        out_dir: str,
-        exp_mode: ExperimentMode,
-        num_array_tasks: int,
-        params: str = "",
         num_parallel_tasks: int = 12,
         partition: str = "medium96s",
         mem: str = "4GB",
@@ -21,42 +18,89 @@ class SlurmScriptConfig(Config):
         super().__init__()
         self.duration = duration
         self.mail_user = mail_user
-        self.job_name = job_name
-        self.out_dir = out_dir
-        self.exp_mode = exp_mode
-        self.params = params
         self.partition = partition
         self.mem = mem
         self.cpus_per_task = cpus_per_task
         self.mail_type = mail_type
-        self.num_array_tasks = num_array_tasks
         self.num_parallel_tasks = num_parallel_tasks
 
 
-def generate_script(config: SlurmScriptConfig) -> str:
+class ScriptGenerator:
 
-    slurm_script = f"""
-    #!/bin/bash
-    #SBATCH -p {config.partition}
-    #SBATCH --job-name={config.job_name}
-    #SBATCH --array=0-{config.num_array_tasks-1}%{config.num_parallel_tasks}
-    #SBATCH --mem={config.mem}GB
-    #SBATCH --cpus-per-task={config.cpus_per_task}
-    #SBATCH -t {config.duration}
-    #SBATCH --output={config.out_dir}/{config.job_name}/logs/%A_%a_%r.out
-    #SBATCH --mail-type={config.mail_type}
-    #SBATCH --mail-user={config.mail_user}
+    @staticmethod
+    def generate_command(
+        config_path: str | Path,
+        exp_step: ExperimentStep,
+        script: str = "run_exp.py",
+        python_path: str = ".venv/bin/python",
+    ) -> str:
+        """
+        Generate the command to run the experiment script with the given configuration.
+        """
+        return f"PYTHONUNBUFFERED=1 {python_path} {script} --config {config_path} --exp_step {exp_step.name} --out_dir {exp_step.out_dir}"
 
-    module load gcc uv
-    PYTHONUNBUFFERED=1 .venv/bin/python run_exp.py {config.mode} --nth "$SLURM_ARRAY_TASK_ID" --out_dir {config.out_dir}/{config.job_name} {config.params}
-    """
-    return slurm_script
+    @staticmethod
+    def generate_local_script(
+        num_batches: int,
+        command: str,
+    ) -> str:
+        """
+        Generate a local script to run the experiment with the given configuration.
+        """
+        local_script = f"""
+        #!/bin/bash
+        for i in $(seq 0 {num_batches - 1}); do
+            {command} --batch_id $i
+        end
+        """
+        return local_script
 
+    @staticmethod
+    def generate_slurm_script(
+        config: SlurmConfig,
+        num_batches: int,
+        command: str,
+        job_name: str,
+        out_dir: str | Path,
+    ) -> str:
+        slurm_script = f"""
+        #!/bin/bash
+        #SBATCH -p {config.partition}
+        #SBATCH --job-name=job_name
+        #SBATCH --array=0-{num_batches-1}%{config.num_parallel_tasks}
+        #SBATCH --mem={config.mem}GB
+        #SBATCH --cpus-per-task={config.cpus_per_task}
+        #SBATCH -t {config.duration}
+        #SBATCH --output={out_dir}/logs/%A_%a_%r.out
+        #SBATCH --mail-type={config.mail_type}
+        #SBATCH --mail-user={config.mail_user}
 
-def create_slurm_script_file(config: SlurmScriptConfig, script_path: str) -> None:
-    """
-    Create a SLURM script file based on the provided configuration.
-    """
-    script_content = generate_script(config)
-    with open(script_path, "w") as f:
-        f.write(script_content)
+        module load gcc uv
+        {command} --batch_id $SLURM_ARRAY_TASK_ID
+        """
+        return slurm_script
+
+    @staticmethod
+    def create_start_scripts(
+        config_path: str | Path,
+        exp_step: ExperimentStep,
+        num_batches: int,
+        slurm_config: SlurmConfig | None = None,
+        **kwargs,
+    ) -> None:
+        """
+        Generate a script file based on the provided configuration.
+        """
+        command = ScriptGenerator.generate_command(config_path, exp_step, **kwargs)
+        local_script = ScriptGenerator.generate_local_script(num_batches, command)
+        local_script_path = Path(exp_step.out_dir) / "run_local.sh"
+        with open(local_script_path, "w") as f:
+            f.write(local_script)
+
+        if slurm_config is not None:
+            slurm_script = ScriptGenerator.generate_slurm_script(
+                slurm_config, num_batches, command, exp_step.name, exp_step.out_dir
+            )
+            slurm_script_path = Path(exp_step.out_dir) / "run_slurm.sh"
+            with open(slurm_script_path, "w") as f:
+                f.write(slurm_script)

@@ -20,7 +20,19 @@ def plot_rt(
     file_names = []
     for problem, by_prob in results.by_problem_name():
         for ind_col, lib in indicator_specs:
+
             ind = Indicator(ind_col, larger_is_better=lib)
+            # filter out data with issues
+            skip = False
+            for res in by_prob:
+                if res._data[ind_col].is_null().any():
+                    skip = True
+                    break
+            if skip:
+                logger.warning(
+                    f"Skipping RT plot for {problem} with indicator {ind_col} due to missing data."
+                )
+                continue
             logger.debug(f"Plotting RT for {problem} with indicator {ind_col}")
             ax = rtpplot(by_prob, ind)
             # save the plot to a file
