@@ -5,7 +5,6 @@ import pickle
 from pathlib import Path
 from typing import ClassVar
 
-from mating_kernel.problems.mk_suite import MKSuite
 import pandas as pd
 from pymoo.algorithms.moo.nsga2 import NSGA2, binary_tournament
 from pymoo.core.algorithm import Algorithm
@@ -20,6 +19,7 @@ from mating_kernel.exp.utils.get_default import get_default
 from mating_kernel.plots.cv_result import Result as CVResult
 from mating_kernel.plots.cv_result import ResultSet
 from mating_kernel.plots.rt_plot import plot_rt
+from mating_kernel.problems.mk_suite import MKSuite
 from mating_kernel.pymoo.do_recorder import RecordingConfig
 from mating_kernel.pymoo.mating.preference_mating import PreferenceMating
 from mating_kernel.pymoo.offspring_success_recording_callback import (
