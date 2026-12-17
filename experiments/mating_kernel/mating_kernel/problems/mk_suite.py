@@ -55,9 +55,7 @@ class MKSuite(ConfigurableObject):
         _, pinfo = int(pdata["pindex"]), pdata["info"]
         return pinfo
 
-    def get_problem_by_uuid(
-        self, uuid: str, tracked: bool = True
-    ) -> REProblem | CobiProblem:
+    def get_problem_by_uuid(self, uuid: str, tracked: bool = True) -> StaticProblem:
         if uuid not in self.problem_id_map:
             raise ValueError(f"Problem with UUID {uuid} not found.")
         pdata: dict[str, Any] = self.problem_id_map[uuid]
