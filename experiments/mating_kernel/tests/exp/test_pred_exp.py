@@ -65,7 +65,6 @@ def test_get_batch(tmp_path):
     problem = make_tracked(REProblem)(REProblemConfig(), inst=0)
     pinfo = ProblemInfo.from_problem(problem)
     batch = Batch(
-        problem=problem,
         n_gen=5,
         seed=123,
         pid=pinfo.uuid,
@@ -89,7 +88,6 @@ def test_get_batch(tmp_path):
     for f in result_files:
         assert Path(f).exists()
     assert batch == batch_cpy
-    assert batch.problem == batch_cpy.problem
 
 
 common_settings = {
@@ -135,7 +133,6 @@ def make_batches(tmp_path, settings, num_batches=2):
     ]
     batches = [
         Batch(
-            problem=problem,
             seed=123,
             pid=ProblemInfo.from_problem(problem).uuid,
             sid=0,

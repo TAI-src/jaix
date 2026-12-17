@@ -1,6 +1,6 @@
 from ttex.config import Config, ConfigurableObject
 
-from jaix.env.utils.problem.cobi_problem import CobiProblem
+from jaix.env.utils.problem.cobi_problem import CobiProblem, CobiProblemConfig
 from jaix.env.utils.problem.re_problem.reproblem_adapter import (
     REProblem,
     REProblemConfig,
@@ -36,34 +36,57 @@ class MKSuite(ConfigurableObject):
 
     def __init__(self, config: MKSuiteConfig):
         super().__init__(config)
-        self.problems = MKSuite.generate_problem_list(
+        self._problems = MKSuite.generate_problem_list(
             self.cobi, self.re, self.constrained, self.num_objectives
         )
-        self.problem_info_list = [ProblemInfo.from_problem(p) for p in self.problems]
+        self.problem_info_list = [
+            ProblemInfo.from_problem(p) for p, _ in self._problems
+        ]
         self.problem_id_map = {
-            pinfo.uuid: {"problem": p, "info": pinfo}
-            for p, pinfo in zip(self.problems, self.problem_info_list)
+            pinfo.uuid: {"info": pinfo, "pindex": i}
+            for i, pinfo in enumerate(self.problem_info_list)
         }
 
-    @staticmethod
-    def re_problem_list(constrained: bool = False) -> list[REProblem]:
-        problem_max_id = 24 if constrained else 16
-        # All non-constrained RE problems are included in the list.
-        problems = [
-            tracked_REProblem(REProblemConfig(), i) for i in range(problem_max_id)
-        ]
-        return problems
+    def get_problem_by_uuid(
+        self, uuid: str, tracked: bool = True
+    ) -> REProblem | CobiProblem:
+        if uuid not in self.problem_id_map:
+            raise ValueError(f"Problem with UUID {uuid} not found.")
+        pdata = self.problem_id_map[uuid]
+        pindex, pinfo = pdata["pindex"], pdata["info"]
+        problem, config = self._problems[pindex]
+        if not tracked:
+            return problem
+        elif pinfo.problem_class == "CobiProblem":
+            tracked_problem = tracked_CobiProblem(config, inst=pinfo.inst)
+        elif pinfo.problem_class == "REProblem":
+            tracked_problem = tracked_REProblem(config, inst=pinfo.inst)
+        else:
+            raise ValueError(
+                f"Unknown problem class {pinfo.problem_class} for UUID {uuid}."
+            )
+        return tracked_problem
 
     @staticmethod
-    def cobi_problem_list() -> list[CobiProblem]:
+    def re_problem_list(
+        constrained: bool = False,
+    ) -> list[tuple[REProblem, REProblemConfig]]:
+        problem_max_id = 24 if constrained else 16
+        configs = [REProblemConfig() for _ in range(problem_max_id)]
+        # All non-constrained RE problems are included in the list.
+        problems = [REProblem(config, inst=i) for i, config in enumerate(configs)]
+        return list(zip(problems, configs))
+
+    @staticmethod
+    def cobi_problem_list() -> list[tuple[CobiProblem, CobiProblemConfig]]:
         problem_max_id = 7
         cobi_configs = [get_config(func_id) for func_id in range(problem_max_id)]
         problems = [
-            tracked_CobiProblem(config, inst=i) for i, config in enumerate(cobi_configs)
+            CobiProblem(config, inst=i) for i, config in enumerate(cobi_configs)
         ]
         for p in problems:
             p.name = cobi_names[p.inst]
-        return problems
+        return list(zip(problems, cobi_configs))
 
     @staticmethod
     def generate_problem_list(
@@ -71,8 +94,8 @@ class MKSuite(ConfigurableObject):
         re: bool = True,
         constrained: bool = False,
         num_objectives: list[int] | None = None,
-    ) -> list[StaticProblem]:
-        problems: list[StaticProblem] = []
+    ) -> list[tuple[StaticProblem, Config]]:
+        problems: list[tuple[StaticProblem, Config]] = []
         if cobi:
             cobi_problems = MKSuite.cobi_problem_list()
             problems.extend(cobi_problems)
@@ -80,5 +103,7 @@ class MKSuite(ConfigurableObject):
             re_problems = MKSuite.re_problem_list(constrained=constrained)
             problems.extend(re_problems)
         if num_objectives is not None:
-            problems = [p for p in problems if p.num_objectives in num_objectives]
+            problems = [
+                (p, c) for p, c in problems if p.num_objectives in num_objectives
+            ]
         return problems

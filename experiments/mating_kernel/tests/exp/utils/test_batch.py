@@ -28,9 +28,8 @@ def test_batch_creation(tmp_path):
     problem = REProblem(REProblemConfig(), 0)
     pinfo = ProblemInfo.from_problem(problem)
     batch = Batch(
-        problem=problem,
-        pinfo=pinfo,
         pid=pinfo.uuid,
+        pinfo=pinfo,
         sid=5,
         algorithm_name="NSGA2",
         selector="tournament",
@@ -52,9 +51,8 @@ def test_batch_creation(tmp_path):
     assert exp_id.startswith(f"{pinfo.uuid}_")  # Check if the experiment ID
 
     batch2 = Batch(
-        problem=problem,
-        pinfo=pinfo,
         pid=pinfo.uuid,
+        pinfo=pinfo,
         sid=5,
         rep=1,
         algorithm_name="NSGA2",
@@ -102,9 +100,8 @@ def test_batch_creation(tmp_path):
     assert not batch.exists()  # Now the batch should not exist
 
     batch3 = Batch(
-        problem=problem,
-        pinfo=pinfo,
         pid=pinfo.uuid,
+        pinfo=pinfo,
         sid=5,
         rep=2,
         algorithm_name="NSGA3",
@@ -122,9 +119,8 @@ def test_batch_missing_values(tmp_path):
     problem = REProblem(REProblemConfig(), 0)
     pinfo = ProblemInfo.from_problem(problem)
     batch = Batch(
-        problem=problem,
-        pinfo=pinfo,
         pid=pinfo.uuid,
+        pinfo=pinfo,
         sid=5,
         algorithm_name="NSGA2",
         selector="tournament",
@@ -141,9 +137,8 @@ def test_load(tmp_path, legacy):
     problem = REProblem(REProblemConfig(), 0)
     pinfo = ProblemInfo.from_problem(problem)
     batch = Batch(
-        problem=problem,
-        pinfo=pinfo,
         pid=pinfo.uuid,
+        pinfo=pinfo,
         sid=5,
         algorithm_name="NSGA2",
         selector="tournament",
@@ -155,7 +150,7 @@ def test_load(tmp_path, legacy):
         batch_file = batch.batch_file.with_suffix(".pkl")
         # Previously saved as pickle, now saved as json. Simulate a legacy batch by saving it as a pickle file.
         with open(batch_file, "wb") as f:
-            b_copy = batch.model_copy(update={"problem": str(batch.problem)})
+            b_copy = batch.model_copy()
             pickle.dump(b_copy, f)
     else:
         batch_file = batch.batch_file
@@ -169,9 +164,6 @@ def test_load(tmp_path, legacy):
     assert b2.pid == batch.pid  # Check if the loaded batch has the same pid
     assert b2.sid == batch.sid  # Check if the loaded batch has the same sid
     assert b2.pinfo == batch.pinfo  # Check if the loaded batch has the same pinfo
-    assert (
-        b2.problem is None
-    )  # turned None for serialization, check if the loaded batch has the same problem
     assert str(b2.parent_dir) == str(
         batch.parent_dir
     )  # Check if the loaded batch has the same parent_dir
@@ -185,9 +177,8 @@ def test_batch_dump_exclude(tmp_path, exclude):
     problem = REProblem(REProblemConfig(), 0)
     pinfo = ProblemInfo.from_problem(problem)
     batch = Batch(
-        problem=problem,
-        pinfo=pinfo,
         pid=pinfo.uuid,
+        pinfo=pinfo,
         sid=5,
         algorithm_name="NSGA2",
         selector="tournament",

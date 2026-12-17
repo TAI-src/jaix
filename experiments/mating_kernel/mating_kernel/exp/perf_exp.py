@@ -5,6 +5,7 @@ import pickle
 from pathlib import Path
 from typing import ClassVar
 
+from mating_kernel.problems.mk_suite import MKSuite
 import pandas as pd
 from pymoo.algorithms.moo.nsga2 import NSGA2, binary_tournament
 from pymoo.core.algorithm import Algorithm
@@ -138,7 +139,7 @@ class PerfExperiment(Experiment):
         return batch_files
 
     @staticmethod
-    def _run_batch(batch: Batch, **kwargs) -> list[str]:
+    def _run_batch(batch: Batch, suite: MKSuite, **kwargs) -> list[str]:
         pref_attrs = [
             "num_oracle_simulations",
             "kernel",
@@ -152,8 +153,9 @@ class PerfExperiment(Experiment):
         pref_params = {
             attr: getattr(batch, attr) for attr in pref_attrs if hasattr(batch, attr)
         }
+        problem = suite.get_problem_by_uuid(batch.pid)
         result, record_stats = PerfExperiment.run_instrumented_pymoo(
-            problem=batch.problem,
+            problem=problem,
             algorithm_name=batch.alg_name,  # type: ignore[attr-defined]
             pref_model=batch.pref_model,  # type: ignore[attr-defined]
             pref_params=pref_params,
@@ -168,16 +170,14 @@ class PerfExperiment(Experiment):
         # Save the result and record_stats to files in batch.out_dir
         with open(files["result"], "wb") as f:
             result_cpy = copy.deepcopy(result)
-            result_cpy.problem = str(batch.problem)
+            result_cpy.problem = str(problem)
             result_cpy.algorithm = batch.alg_name  # type: ignore[attr-defined]
             pickle.dump(result_cpy, f)
         record_stats.to_csv(files["record_stats"], index=False)
         # Save the archive as pkl as well
-        assert batch.problem is not None, "Batch problem is None"
-        if hasattr(batch.problem, "archive") and hasattr(
-            batch.problem.archive, "archived_entries"
-        ):
-            archive_entries = batch.problem.archive.archived_entries
+        assert problem is not None, "Batch problem is None"
+        if hasattr(problem, "archive") and hasattr(problem.archive, "archived_entries"):
+            archive_entries = problem.archive.archived_entries
         else:
             archive_entries = []  # If no archive exists, save an empty list
         with open(files["archive"], "wb") as f:

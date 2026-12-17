@@ -11,9 +11,18 @@ from cocoviz import ResultSet
 from mating_kernel.exp.perf_exp import PerfExperiment
 from mating_kernel.exp.utils.batch import Batch
 from mating_kernel.problems.mo_tracking import make_tracked
-from mating_kernel.problems.problem_info import ProblemInfo
 from mating_kernel.pymoo.parser.reproduction_parser import ReproductionParser
 from mating_kernel.pymoo.recording_callback import recursive_getattr
+from mating_kernel.problems.mk_suite import MKSuite, MKSuiteConfig
+import random
+
+
+def get_suite_pinfo(cobi=True, re=True, constrained=False):
+    suite_config = MKSuiteConfig(cobi=cobi, re=re, constrained=constrained)
+    suite = MKSuite(suite_config)
+    p_id = random.choice(list(suite.problem_id_map.keys()))
+    pinfo = suite.problem_id_map[p_id]["info"]
+    return suite, pinfo
 
 
 def test_parsing(tmp_path):
@@ -129,11 +138,9 @@ def test_run_instrumented_pymoo(pref_model):
 
 @pytest.mark.parametrize("pref_model", ["default", "random", "oracle", "ornament"])
 def test_run_batch(tmp_path, pref_model):
-    problem = make_tracked(REProblem)(REProblemConfig(), inst=0)
-    pinfo = ProblemInfo.from_problem(problem)
+    suite, pinfo = get_suite_pinfo(cobi=True, re=True, constrained=False)
     batch = Batch(
         name="test_batch",
-        problem=problem,
         alg_name="NSGA2",
         pref_model=pref_model,
         n_gen=5,
@@ -153,7 +160,7 @@ def test_run_batch(tmp_path, pref_model):
         no_x=False,
     )
     batch_cpy = batch.model_copy()
-    result_files = PerfExperiment._run_batch(batch)
+    result_files = PerfExperiment._run_batch(batch, suite=suite)
     assert len(result_files) == 3
     result_file, record_stats_file, archive_file = result_files
     assert Path(result_file).exists()
@@ -161,17 +168,14 @@ def test_run_batch(tmp_path, pref_model):
     assert Path(archive_file).exists()
     # check that the batch and problem are not modified
     assert batch == batch_cpy
-    assert batch.problem == batch_cpy.problem
 
 
 @pytest.mark.parametrize("pref_model", ["default", "random", "oracle", "ornament"])
 def test_post_process_batches(tmp_path, pref_model):
-    problem = make_tracked(REProblem)(REProblemConfig(), inst=0)
-    pinfo = ProblemInfo.from_problem(problem)
+    suite, pinfo = get_suite_pinfo(cobi=True, re=True, constrained=False)
     batches = []
     for i in range(3):
         batch = Batch(
-            problem=problem,
             alg_name="NSGA2",
             pref_model=pref_model,
             n_gen=3,
@@ -191,7 +195,8 @@ def test_post_process_batches(tmp_path, pref_model):
             age=False,
             no_x=False,
         )
-        PerfExperiment._run_batch(batch)
+        print(batch.pid)
+        PerfExperiment._run_batch(batch, suite=suite)
         batches.append(batch)
     merged_files = PerfExperiment._post_process_batches(batches)
     assert len(merged_files) == 1
@@ -218,16 +223,15 @@ def test_post_process_batches(tmp_path, pref_model):
 
 def simulate_pp(out_path):
     input_dirs = []
+    suite, _ = get_suite_pinfo(cobi=True, re=True, constrained=False)
     for pref_model in ["default", "random", "oracle", "ornament"]:
         pdir = out_path / pref_model
         input_dirs.append(pdir)
         for instance in range(2):
-            problem = make_tracked(REProblem)(REProblemConfig(), inst=instance)
-            pinfo = ProblemInfo.from_problem(problem)
+            pinfo = suite.problem_info_list[instance]
             batches = []
             for i in range(3):
                 batch = Batch(
-                    problem=problem,
                     alg_name="NSGA2",
                     pref_model=pref_model,
                     n_gen=3,
@@ -247,7 +251,7 @@ def simulate_pp(out_path):
                     age=False,
                     no_x=False,
                 )
-                PerfExperiment._run_batch(batch)
+                PerfExperiment._run_batch(batch, suite=suite)
                 batches.append(batch)
             PerfExperiment._post_process_batches(batches)
     return input_dirs

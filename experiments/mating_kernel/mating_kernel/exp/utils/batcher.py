@@ -88,14 +88,12 @@ class Batcher:
         for problem_id in problem_ids:
             for sid, param_combination in enumerate(param_combinations):
                 batch_settings = dict(zip(param_names, param_combination))
-                pdata = suite.problem_id_map[problem_id]
                 batch = Batch(
                     **batch_settings,
                     pid=problem_id,
+                    pinfo=suite.problem_id_map[problem_id]["info"],
                     sid=sid,
                     parent_dir=exp_dir,
-                    pinfo=pdata["info"],
-                    problem=pdata["problem"],
                 )
                 batches.append(batch)
 

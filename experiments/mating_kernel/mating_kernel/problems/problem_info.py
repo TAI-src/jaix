@@ -14,11 +14,15 @@ class ProblemInfo(BaseModel):
     lower_bounds: list[float]
     upper_bounds: list[float]
     uuid: str
+    inst: int = -1
+    problem_class: str | None = None
 
     @classmethod
     def from_problem(cls, problem: StaticProblem) -> Self:
         num_variables = problem.dimension
         num_objectives = problem.num_objectives
+        inst = getattr(problem, "inst", -1)
+        problem_class = problem.__class__.__name__
 
         uuid = getattr(problem, "name", None) or getattr(problem, "problem_name", None)
 
@@ -44,4 +48,6 @@ class ProblemInfo(BaseModel):
             lower_bounds=list(problem.lower_bounds),
             upper_bounds=list(problem.upper_bounds),
             uuid=uuid,
+            inst=inst,
+            problem_class=problem_class,
         )

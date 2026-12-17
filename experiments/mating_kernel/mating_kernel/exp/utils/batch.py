@@ -6,8 +6,6 @@ from pathlib import Path
 from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict
-
-from jaix.env.utils.problem.static_problem import StaticProblem
 from mating_kernel.problems.problem_info import ProblemInfo
 
 logger = logging.getLogger(__name__)
@@ -19,10 +17,9 @@ class Batch(BaseModel):
     batch_size: int | None = None
     pid: str
     sid: int
+    pinfo: ProblemInfo
     rep: int | None = None
     seed: int | None = None
-    pinfo: ProblemInfo
-    problem: StaticProblem | None = None
     parent_dir: str | Path = Path(".")
     model_config = ConfigDict(
         extra="allow", arbitrary_types_allowed=True
@@ -159,9 +156,6 @@ class Batch(BaseModel):
         if Path(batch_file).suffix == ".pkl":
             with open(batch_file, "rb") as f:
                 data = pickle.load(f)
-            # Ensure problem is set to None when loading from pickle
-            # This is to ensure consistency with the JSON loading, which does not include the problem object.
-            setattr(data, "problem", None)  # noqa: B010
         elif Path(batch_file).suffix == ".json":
             data = json.loads(Path(batch_file).read_text())
         else:
