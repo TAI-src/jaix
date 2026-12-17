@@ -91,7 +91,7 @@ class Batcher:
                 batch = Batch(
                     **batch_settings,
                     pid=problem_id,
-                    pinfo=suite.problem_id_map[problem_id]["info"],
+                    pinfo=suite.get_pinfo_by_uuid(problem_id),
                     sid=sid,
                     parent_dir=exp_dir,
                 )

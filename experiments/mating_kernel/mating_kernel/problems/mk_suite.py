@@ -1,3 +1,4 @@
+from typing import Any
 from ttex.config import Config, ConfigurableObject
 
 from jaix.env.utils.problem.cobi_problem import CobiProblem, CobiProblemConfig
@@ -36,10 +37,12 @@ class MKSuite(ConfigurableObject):
 
     def __init__(self, config: MKSuiteConfig):
         super().__init__(config)
-        self._problems = MKSuite.generate_problem_list(
-            self.cobi, self.re, self.constrained, self.num_objectives
+        self._problems: list[tuple[StaticProblem, Config]] = (
+            MKSuite.generate_problem_list(
+                self.cobi, self.re, self.constrained, self.num_objectives
+            )
         )
-        self.problem_info_list = [
+        self.problem_info_list: list[ProblemInfo] = [
             ProblemInfo.from_problem(p) for p, _ in self._problems
         ]
         self.problem_id_map = {
@@ -47,13 +50,18 @@ class MKSuite(ConfigurableObject):
             for i, pinfo in enumerate(self.problem_info_list)
         }
 
+    def get_pinfo_by_uuid(self, uuid: str) -> ProblemInfo:
+        pdata: dict[str, Any] = self.problem_id_map[uuid]
+        _, pinfo = int(pdata["pindex"]), pdata["info"]
+        return pinfo
+
     def get_problem_by_uuid(
         self, uuid: str, tracked: bool = True
     ) -> REProblem | CobiProblem:
         if uuid not in self.problem_id_map:
             raise ValueError(f"Problem with UUID {uuid} not found.")
-        pdata = self.problem_id_map[uuid]
-        pindex, pinfo = pdata["pindex"], pdata["info"]
+        pdata: dict[str, Any] = self.problem_id_map[uuid]
+        pindex, pinfo = int(pdata["pindex"]), pdata["info"]
         problem, config = self._problems[pindex]
         if not tracked:
             return problem

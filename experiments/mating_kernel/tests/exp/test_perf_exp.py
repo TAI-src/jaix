@@ -195,7 +195,6 @@ def test_post_process_batches(tmp_path, pref_model):
             age=False,
             no_x=False,
         )
-        print(batch.pid)
         PerfExperiment._run_batch(batch, suite=suite)
         batches.append(batch)
     merged_files = PerfExperiment._post_process_batches(batches)
