@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict
+
 from mating_kernel.problems.problem_info import ProblemInfo
 
 logger = logging.getLogger(__name__)

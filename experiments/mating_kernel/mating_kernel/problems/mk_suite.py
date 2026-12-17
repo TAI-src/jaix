@@ -1,4 +1,5 @@
 from typing import Any
+
 from ttex.config import Config, ConfigurableObject
 
 from jaix.env.utils.problem.cobi_problem import CobiProblem, CobiProblemConfig
