@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypedDict
 from uuid import uuid4
 
 
@@ -11,18 +11,27 @@ class Artifact:
     description: str = ""
 
 
+class ExperimentContextDict(TypedDict):
+    logger_name: str
+    wandb_logger_name: str | None
+    coco_logger_name: str | None
+    exp_id: str
+    approach_name: str | None
+    artifacts: list[Artifact]
+
+
 class ExperimentContext:
     def __init__(self, exp_id: str | None = None) -> None:
-        self._data: dict[str, Any] = ExperimentContext.default_values(exp_id)
+        self._data: dict[str, Any] = dict(ExperimentContext.default_values(exp_id))
         self._frozen = False
 
     @staticmethod
-    def default_values(exp_id: str | None) -> dict[str, Any]:
+    def default_values(exp_id: str | None) -> ExperimentContextDict:
         from ttex.log import LOGGER_NAME
 
         exp_id = exp_id if exp_id is not None else str(uuid4())
 
-        default_dict = {
+        def_dict: ExperimentContextDict = {
             "logger_name": LOGGER_NAME,
             "wandb_logger_name": None,
             "coco_logger_name": None,
@@ -30,7 +39,8 @@ class ExperimentContext:
             "approach_name": None,
             "artifacts": [],
         }
-        return default_dict
+
+        return def_dict
 
     def set(self, key: str, value: Any) -> None:
         if self._frozen:
