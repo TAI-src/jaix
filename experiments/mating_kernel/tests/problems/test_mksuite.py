@@ -82,7 +82,8 @@ def test_init():
     assert isinstance(mk_suite._problems[pindex][0], CobiProblem)
 
 
-@pytest.mark.parametrize("i, tracked", zip(range(23), [True, False]))
+@pytest.mark.parametrize("i", range(23))
+@pytest.mark.parametrize("tracked", [True, False])
 def test_get_problem_by_uuid(i: int, tracked: bool):
     config = MKSuiteConfig(cobi=True, re=True, constrained=False, num_objectives=None)
     mk_suite = MKSuite(config)
@@ -96,4 +97,4 @@ def test_get_problem_by_uuid(i: int, tracked: bool):
         assert isinstance(problem, (CobiProblem, REProblem))
     pinfo2 = ProblemInfo.from_problem(problem)
     inst: int = pinfo2.inst if pinfo2.inst is not None else -1
-    assert pinfo.uuid == pinfo2.uuid or cobi_names[inst] == pinfo.uuid
+    assert pinfo.uuid == pinfo2.uuid

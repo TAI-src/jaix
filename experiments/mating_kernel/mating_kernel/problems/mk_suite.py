@@ -66,6 +66,7 @@ class MKSuite(ConfigurableObject):
             return problem
         elif pinfo.problem_class == "CobiProblem":
             tracked_problem = tracked_CobiProblem(config, inst=pinfo.inst)
+            tracked_problem.name = cobi_names[pinfo.inst]
         elif pinfo.problem_class == "REProblem":
             tracked_problem = tracked_REProblem(config, inst=pinfo.inst)
         else:
