@@ -25,7 +25,7 @@ def plot_rt(
             # filter out data with issues
             skip = False
             for res in by_prob:
-                if res._data[ind_col].is_null().any():
+                if res._data[ind_col].is_null().any() or res._data[ind_col].is_nan().any():
                     skip = True
                     break
             if skip:
