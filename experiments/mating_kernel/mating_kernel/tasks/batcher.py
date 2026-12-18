@@ -1,8 +1,9 @@
 import math
 from collections import defaultdict
 
-from mating_kernel.tasks.task import Task
 from ttex.config import Config
+
+from mating_kernel.tasks.task import Task
 
 
 class BatcherConfig(Config):
