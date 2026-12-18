@@ -16,12 +16,11 @@ def make_batch(tmp_path, **kwargs) -> Batch:
     problem = REProblem(REProblemConfig(), 0)
     pinfo = ProblemInfo.from_problem(problem)
     defaults = {
-        "pid": "p1",
+        "pid": pinfo.uuid,
+        "pinfo": pinfo,
         "sid": 0,
         "rep": 0,
         "parent_dir": tmp_path,
-        "problem": problem,
-        "pinfo": pinfo,
     }
     defaults.update(kwargs)
     return Batch(**defaults)
@@ -154,10 +153,10 @@ def test_create_combinations(tmp_path):
 
     mk_config = MKSuiteConfig(cobi=True, re=True, constrained=False, num_objectives=[4])
     mk_suite = MKSuite(mk_config)
-    assert len(mk_suite.problems) == 2  # There should be 2 problems with 4 objectives
+    assert len(mk_suite._problems) == 2  # There should be 2 problems with 4 objectives
     settings = {"setting1": [1, 2], "setting2": ["a", "b", "c"]}
     combinations = Batcher.create_combinations(mk_config, settings, tmp_path)
-    assert len(combinations) == len(mk_suite.problems) * len(
+    assert len(combinations) == len(mk_suite._problems) * len(
         settings["setting1"]
     ) * len(settings["setting2"])
     fbatch = combinations[0]
@@ -165,8 +164,7 @@ def test_create_combinations(tmp_path):
     assert fbatch.sid == 0
     assert fbatch.settings["setting1"] == 1
     assert fbatch.settings["setting2"] == "a"
-    assert fbatch.problem.num_objectives == 4
-    assert fbatch.pinfo.num_objectives == 4
+    assert mk_suite.problem_id_map[fbatch.pid]["info"].num_objectives == 4
     assert fbatch.rep is None
     assert fbatch.seed is None
 

@@ -16,6 +16,7 @@ from mating_kernel.exp.utils.factory import (
 from mating_kernel.exp.utils.parse_args import (
     experiment_parser,
 )
+from mating_kernel.problems.mk_suite import MKSuite
 
 logger = logging.getLogger(__name__)
 
@@ -188,6 +189,7 @@ class Experiment(ABC):
     ) -> list[list[str] | bool]:
 
         batch_groups = Experiment.create_batches(config, filter_bids=filter_bids)
+        suite = MKSuite(config.suite_config)
         total_batches = sum(len(bgroup) for bgroup in batch_groups)
         logger.info(
             f"Running Experiment {cls.__name__} mode {config.mode} with {total_batches} batches in {len(batch_groups)} groups."
@@ -196,13 +198,13 @@ class Experiment(ABC):
         for bgroup in batch_groups:
             result: list[list[str]] | list[bool]
             if config.mode == ExperimentMode.CHECK:
-                result = cls._check_batches(bgroup, **kwargs)
+                result = cls._check_batches(bgroup, suite=suite, **kwargs)
             elif config.mode == ExperimentMode.PP:
-                result = cls._post_process_batches(bgroup, **kwargs)
+                result = cls._post_process_batches(bgroup, suite=suite, **kwargs)
             elif config.mode == ExperimentMode.RUN:
                 if not config.force_recompute:
                     result = cls._check_batches(
-                        bgroup, log_level=logging.DEBUG, **kwargs
+                        bgroup, suite=suite, log_level=logging.DEBUG, **kwargs
                     )
                     # Skip batches that have already been computed and passed the check
                     if any(result):
@@ -214,8 +216,8 @@ class Experiment(ABC):
                     ]
                 else:
                     bgrp_to_run = bgroup
-                cls_files = cls._run_batches(bgrp_to_run, **kwargs)
-                exp_files = Experiment._run_batches(bgrp_to_run, **kwargs)
+                cls_files = cls._run_batches(bgrp_to_run, suite=suite, **kwargs)
+                exp_files = Experiment._run_batches(bgrp_to_run, suite=suite, **kwargs)
                 result = [
                     cls_file + exp_file
                     for cls_file, exp_file in zip(cls_files, exp_files)

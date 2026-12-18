@@ -84,6 +84,7 @@ class REProblem(ConfigurableObject, StaticProblem):
             raise ValueError(
                 f"Invalid instance number {inst}. Must be between 0 and {len(REProblem.problem_map)-1}."
             )
+        self.inst = inst
         self.problem_name = list(REProblem.problem_map.keys())[inst]
         self.re_problem = REProblem.problem_map[
             self.problem_name

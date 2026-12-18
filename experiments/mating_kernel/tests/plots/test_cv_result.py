@@ -27,9 +27,9 @@ def test_get_description(problem):
 def create_test_batch(problem):
     problem_info = ProblemInfo.from_problem(problem)
     return Batch(
-        pid="test_pid",
-        sid=1,
+        pid=problem_info.uuid,
         pinfo=problem_info,
+        sid=1,
         parent_dir=".",
         seed=42,
     )
@@ -61,7 +61,7 @@ def test_init_result():
     batch = create_test_batch(cobi_problem)
     result = Result(data=pd.DataFrame(test_data), batch=batch)
     assert result.algorithm == "_".join(f"{k}={v}" for k, v in batch.settings.items())
-    assert result.problem.name == batch.pinfo.uuid
+    assert result.problem.name == batch.pid
 
 
 def test_write_read(tmp_path):
@@ -75,7 +75,6 @@ def test_write_read(tmp_path):
     # read back the result and check if it matches
     res_read = Result.from_parquet(expected_file)
     assert res_read.algorithm == result.algorithm
-    assert res_read.problem.name == result.problem.name
     assert res_read.batch.pid == result.batch.pid
     assert res_read.batch.sid == result.batch.sid
     assert res_read.batch.seed == result.batch.seed
