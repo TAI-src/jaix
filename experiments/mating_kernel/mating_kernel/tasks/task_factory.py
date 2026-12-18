@@ -104,12 +104,11 @@ class TaskFactory:
         return task_list
 
     @staticmethod
-    def sweep_seeds(task: Task, seed: int | None = None, reps: int = 1) -> list[Task]:
+    def sweep_seeds(task: Task, reps: int = 1) -> list[Task]:
         """
         Create a list of Tasks with different seeds based on the original Task.
         """
-        seed = task.seed if task.seed is not None else seed
-        rng = np.random.default_rng(seed)
+        rng = np.random.default_rng(task.seed)
         seeds = rng.integers(low=0, high=2**32 - 1, size=reps)
         task_list = []
         for s in seeds:

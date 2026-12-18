@@ -108,13 +108,13 @@ def test_sweep_suite():
         assert t.pid == pinfo.uuid
 
 
-@pytest.mark.parametrize("seed", [42, None])
-def test_sweep_seeds(seed):
+def test_sweep_seeds():
+    task = Task(**min_task_data)
+    seed = task.seed
     reps = 5
     rng = np.random.default_rng(seed)
     seeds = rng.integers(low=0, high=2**32 - 1, size=reps)
-    task = Task(**min_task_data)
-    tasks = TaskFactory.sweep_seeds(task, seed=seed, reps=reps)
+    tasks = TaskFactory.sweep_seeds(task, reps=reps)
     assert len(tasks) == reps
     if seed is None:
         return  # If seed is None, we can't predict the seeds, so we skip the rest of the check
