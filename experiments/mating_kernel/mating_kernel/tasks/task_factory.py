@@ -4,9 +4,10 @@ import os
 from pathlib import Path
 
 import numpy as np
+from pydantic import ValidationError
+
 from mating_kernel.problems.mk_suite import MKSuite, MKSuiteConfig
 from mating_kernel.tasks.task import Task
-from pydantic import ValidationError
 
 logger = logging.getLogger(__name__)
 

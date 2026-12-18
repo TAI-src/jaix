@@ -2,8 +2,9 @@ import logging
 from enum import Enum
 from pathlib import Path
 
-from mating_kernel.problems.problem_info import ProblemInfo
 from pydantic import BaseModel
+
+from mating_kernel.problems.problem_info import ProblemInfo
 
 logger = logging.getLogger(__name__)
 
