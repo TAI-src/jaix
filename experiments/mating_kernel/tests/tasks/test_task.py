@@ -1,0 +1,72 @@
+import json
+
+import pytest
+from mating_kernel.problems.problem_info import ProblemInfo
+from mating_kernel.tasks.task import Task, TaskState
+
+pinfo = ProblemInfo(
+    problem="dummy_problem",
+    ideal_point=[0.0, 0.0],
+    nadir_point=[1.0, 1.0],
+    num_objectives=2,
+    num_variables=2,
+    lower_bounds=[0.0, 0.0],
+    upper_bounds=[1.0, 1.0],
+    uuid="dummy_problem_2_2",
+)
+
+min_task_data = {
+    "task_id": "task_001",
+    "exp_id": "exp_001",
+    "seed": 42,
+    "pinfo": pinfo,
+}
+full_task_data = {
+    "task_id": "task_002",
+    "exp_id": "exp_002",
+    "seed": 123,
+    "pinfo": pinfo,
+    "task_pos": 1,
+    "output_dir": "/tmp/output",
+    "batch_id": 0,
+    "batch_pos": 0,
+    "slurm_id": "12345",
+    "state": TaskState.R,
+    "out_files": ["output1.txt", "output2.txt"],
+    "pid": "problem_002",
+    "start_time": 1620000000.0,
+    "end_time": 1620003600.0,
+    "time_taken": 3600.0,
+}
+
+
+def test_task_uid():
+    task = Task(**min_task_data)
+    # test uid property
+    uid = task.uid
+    assert uid == "exp_001_task_001_42", f"Unexpected uid: {uid}"
+
+    # add pid and test uid again
+    task.pid = "problem_001"
+    assert (
+        task.uid == "exp_001_task_001_problem_001_42"
+    ), f"Unexpected uid with pid: {task.uid}"
+
+    task = Task(**full_task_data)
+    uid = task.uid
+    assert uid == "exp_002_task_002_problem_002_123", f"Unexpected uid: {uid}"
+
+
+@pytest.mark.parametrize("full", [True, False])
+def test_dump_load(full, tmp_path):
+    if full:
+        task = Task(**full_task_data)
+    else:
+        task = Task(**min_task_data)
+
+    data = task.model_dump(mode="json")
+    output_file = tmp_path / f"{task.uid}.json"
+    output_file.write_text(json.dumps(data, indent=2))
+    data_loaded = json.loads(output_file.read_text())
+    task_loaded = Task.model_validate(data_loaded)
+    assert task == task_loaded, f"Loaded task does not match original: {task_loaded}"
