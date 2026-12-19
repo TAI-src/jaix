@@ -70,7 +70,7 @@ class ExperimentStep(ConfigurableObject):
 
     def _generate_tasks(self) -> list[Task]:
         """
-        Can be overriden in subclasses to generate multiple tasks for a single experiment step.
+        Can be overridden in subclasses to generate multiple tasks for a single experiment step.
         """
         task = Task(task_id=self.task_id, exp_id=self.exp_id, seed=self.seed)
         return [task]
