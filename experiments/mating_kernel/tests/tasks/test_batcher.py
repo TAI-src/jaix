@@ -1,5 +1,4 @@
 import pytest
-from mating_kernel.problems.problem_info import ProblemInfo
 from mating_kernel.tasks.batcher import Batcher, BatcherConfig
 from mating_kernel.tasks.task import Task
 
@@ -24,24 +23,12 @@ def test_batcher_config(num_batches, batch_size, attributes):
 
 def generate_dummy_tasks(num_tasks):
 
-    pinfo = ProblemInfo(
-        problem="dummy_problem",
-        ideal_point=[0.0, 0.0],
-        nadir_point=[1.0, 1.0],
-        num_objectives=2,
-        num_variables=2,
-        lower_bounds=[0.0, 0.0],
-        upper_bounds=[1.0, 1.0],
-        uuid="dummy_problem_2_2",
-    )
-
     tasks = []
     for i in range(num_tasks):
         task = Task(
             task_id=f"task_{i%3:03d}",  # 3 different task_ids to test by_attributes
             exp_id="exp_001",
             seed=i,
-            pinfo=pinfo,
         )
         tasks.append(task)
     return tasks

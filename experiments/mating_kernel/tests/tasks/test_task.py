@@ -19,7 +19,6 @@ min_task_data = {
     "task_id": "task_001",
     "exp_id": "exp_001",
     "seed": 42,
-    "pinfo": pinfo,
 }
 full_task_data = {
     "task_id": "task_002",
