@@ -1,16 +1,14 @@
-from mating_kernel.exp.slurm import SlurmConfig
-from mating_kernel.problems import mk_suite
-from mating_kernel.tasks.batcher import BatcherConfig
-from mating_kernel.exp.exp_step import (
-    ExperimentStep,
-    TaskConfig,
-    ExecutionConfig,
-    ExperimentStepConfig,
-)
-from mating_kernel.tasks.task import Task, TaskState
-from mating_kernel.problems.mk_suite import MKSuiteConfig
 import pytest
-from pathlib import Path
+from mating_kernel.exp.exp_step import (
+    ExecutionConfig,
+    ExperimentStep,
+    ExperimentStepConfig,
+    TaskConfig,
+)
+from mating_kernel.exp.slurm import SlurmConfig
+from mating_kernel.problems.mk_suite import MKSuiteConfig
+from mating_kernel.tasks.batcher import BatcherConfig
+from mating_kernel.tasks.task import Task, TaskState
 
 
 class DummyExperimentStep(ExperimentStep):
