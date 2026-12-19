@@ -56,7 +56,7 @@ def get_exp_step_config(
 
 
 @pytest.mark.parametrize("slurm", [True, False])
-@pytest.mark.parametrize("log_level", [20, 40])
+@pytest.mark.parametrize("log_level", [10, 40])
 def test_exp_step_init(slurm, log_level, tmp_path):
     exp_step_config = get_exp_step_config(
         slurm=slurm, mk_suite=False, log_level=log_level, reps=3

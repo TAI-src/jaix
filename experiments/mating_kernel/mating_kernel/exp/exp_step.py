@@ -132,13 +132,20 @@ class ExperimentStep(ConfigurableObject):
         try:
             task.state = TaskState.R
             task_files = self._run_task(task, **kwargs)
+            task.state = TaskState.CD
+            task.out_files = task_files
         except RuntimeError as e:
             logger.error(f"Task {task.uid} failed with error: {e}")
-            task_files = []
-        task.end_time = time.perf_counter()
-        task.seconds_taken = task.end_time - task.start_time
-        task.state = TaskState.CD if task_files else TaskState.F
-        task.out_files = task_files
+            task.out_files = []
+            task.state = TaskState.F
+        except Exception as e:
+            logger.error(f"Task {task.uid} failed with unexpected error: {e}")
+            task.out_files = []
+            task.state = TaskState.F
+            raise
+        finally:
+            task.end_time = time.perf_counter()
+            task.seconds_taken = task.end_time - task.start_time
         return task
 
 
