@@ -120,6 +120,7 @@ class ExperimentStep(ConfigurableObject):
         Run a single task and return a list of file names.
         """
         # TODO: Add interrupt logic
+        # Issue URL: https://github.com/TAI-src/jaix/issues/344
         if task.output_dir is None:
             raise ValueError(
                 "Task output_dir is not set. Please set it before running the task."
