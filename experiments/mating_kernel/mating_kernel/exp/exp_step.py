@@ -50,20 +50,20 @@ class ExperimentStep(ConfigurableObject):
         config: TaskConfig,
         name: str,
         exp_id: str,
-        out_dir: str | Path,
+        exp_dir: str | Path,
     ):
         self.name = name
         super().__init__(config)
         self.task_id = config.to_hash()
         self.exp_id = exp_id
-        self.out_dir = Path(out_dir)
+        self.exp_dir = Path(exp_dir)
 
     def validate_exec_config(self, exec_config: ExecutionConfig) -> bool:
         raise NotImplementedError(
             "Not implemented: ExperimentStep.validate_exec_config() must be implemented in subclasses."
         )
 
-    def output_dir(self, task: Task) -> Path:
+    def task_work_dir(self, task: Task) -> Path:
         raise NotImplementedError(
             "Not implemented: ExperimentStep.output_dir() must be implemented in subclasses."
         )
@@ -94,7 +94,7 @@ class ExperimentStep(ConfigurableObject):
             ]
         for i, task in enumerate(tasks):
             task.task_pos = i
-            task.output_dir = self.output_dir(task)
+            task.work_dir = self.task_work_dir(task)
 
         return tasks
 
@@ -121,12 +121,12 @@ class ExperimentStep(ConfigurableObject):
         """
         # TODO: Add interrupt logic
         # Issue URL: https://github.com/TAI-src/jaix/issues/344
-        if task.output_dir is None:
+        if task.work_dir is None:
             raise ValueError(
                 "Task output_dir is not set. Please set it before running the task."
             )
         logger.info(f"Running task {task.uid} with seed {task.seed}.")
-        os.makedirs(task.output_dir, exist_ok=True)
+        os.makedirs(task.work_dir, exist_ok=True)
         # if we are on slurm, we can also set the id
         task.slurm_id = os.getenv("SLURM_JOB_ID", None)
         task.start_time = time.perf_counter()

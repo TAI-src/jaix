@@ -16,15 +16,14 @@ class DummyExperimentStep(ExperimentStep):
         # dummy validation: only allow execution if log_level is 20 or higher (INFO level)
         return exec_config.log_level >= 20
 
-    def output_dir(self, task: Task):
-        return self.out_dir / f"{task.task_id}_{task.seed}"
+    def task_work_dir(self, task: Task):
+        return self.exp_dir / f"{task.task_id}_{task.seed}"
 
     def _run_task(self, task: Task):
         # dummy run: create a dummy output file in the task's output directory
-        dummy_file = self.output_dir(task) / "dummy_output.txt"
+        dummy_file = self.task_work_dir(task) / "dummy_output.txt"
         if task.seed == 2:
             raise RuntimeError("Simulated task failure for seed 2")
-        dummy_file.parent.mkdir(parents=True, exist_ok=True)
         dummy_file.write_text(
             f"Dummy output for task {task.task_id} with seed {task.seed}"
         )
@@ -65,7 +64,7 @@ def test_exp_step_init(slurm, log_level, tmp_path):
         config=exp_step_config.task_config,
         name=exp_step_config.name,
         exp_id="test_exp",
-        out_dir=tmp_path,
+        exp_dir=tmp_path,
     )
     if log_level < 20:
         assert not exp_step.validate_exec_config(exp_step_config.exec_config)
@@ -74,7 +73,7 @@ def test_exp_step_init(slurm, log_level, tmp_path):
 
     assert exp_step.name == "dummy_step"
     assert exp_step.exp_id == "test_exp"
-    assert exp_step.out_dir == tmp_path
+    assert exp_step.exp_dir == tmp_path
     assert exp_step.task_id == exp_step_config.task_config.to_hash()
 
 
@@ -88,7 +87,7 @@ def test_exp_step_generate_tasks(mk_suite, reps, tmp_path):
         config=exp_step_config.task_config,
         name=exp_step_config.name,
         exp_id="test_exp",
-        out_dir=tmp_path,
+        exp_dir=tmp_path,
     )
     tasks = exp_step.generate_tasks()
     if mk_suite:
@@ -108,7 +107,7 @@ def test_exp_step_generate_tasks(mk_suite, reps, tmp_path):
             assert task.seed != exp_step.seed
         else:
             assert task.seed == exp_step.seed
-        assert exp_step.output_dir(task) == tmp_path / f"{task.task_id}_{task.seed}"
+        assert exp_step.task_work_dir(task) == tmp_path / f"{task.task_id}_{task.seed}"
 
 
 @pytest.mark.parametrize("seed", [1, 2])
@@ -120,7 +119,7 @@ def test_run_task(seed, tmp_path):
         config=exp_step_config.task_config,
         name=exp_step_config.name,
         exp_id="test_exp",
-        out_dir=tmp_path,
+        exp_dir=tmp_path,
     )
     task = exp_step.generate_tasks()[0]
     assert task.state == TaskState.PL
@@ -130,7 +129,7 @@ def test_run_task(seed, tmp_path):
         assert task.out_files == []
     else:
         assert task.state == TaskState.CD
-        expected_task_files = [exp_step.output_dir(task) / "dummy_output.txt"]
+        expected_task_files = [exp_step.task_work_dir(task) / "dummy_output.txt"]
         assert task.out_files == expected_task_files
         assert task.out_files[0].exists()
     assert task.start_time is not None
@@ -146,13 +145,13 @@ def test_run_batch(tmp_path):
         config=exp_step_config.task_config,
         name=exp_step_config.name,
         exp_id="test_exp",
-        out_dir=tmp_path,
+        exp_dir=tmp_path,
     )
     tasks = exp_step.generate_tasks()
     assert len(tasks) == 3
     tasks = exp_step.run_batch(tasks)
     for task in tasks:
         assert task.state == TaskState.CD
-        expected_task_files = [exp_step.output_dir(task) / "dummy_output.txt"]
+        expected_task_files = [exp_step.task_work_dir(task) / "dummy_output.txt"]
         assert task.out_files == expected_task_files
         assert task.out_files[0].exists()

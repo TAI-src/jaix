@@ -38,7 +38,7 @@ class Task(BaseModel):
     seed: int
     pinfo: ProblemInfo | None = None
     task_pos: int | None = None
-    output_dir: str | Path | None = None
+    work_dir: str | Path | None = None
     batch_id: int | None = None
     batch_pos: int | None = None
     slurm_id: str | None = None
