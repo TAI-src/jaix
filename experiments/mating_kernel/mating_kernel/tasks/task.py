@@ -36,18 +36,18 @@ class Task(BaseModel):
     task_id: str
     exp_id: str
     seed: int
-    pinfo: ProblemInfo
+    pinfo: ProblemInfo | None = None
     task_pos: int | None = None
     output_dir: str | Path | None = None
     batch_id: int | None = None
     batch_pos: int | None = None
     slurm_id: str | None = None
     state: TaskState = TaskState.PL
-    out_files: list[str] = []
+    out_files: list[str | Path] = []
     pid: str | None = None
     start_time: float | None = None
     end_time: float | None = None
-    time_taken: float | None = None
+    seconds_taken: float | None = None
 
     @property
     def uid(self) -> str:
