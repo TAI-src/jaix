@@ -26,7 +26,7 @@ full_task_data = {
     "seed": 123,
     "pinfo": pinfo,
     "task_pos": 1,
-    "output_dir": "/tmp/output",
+    "work_dir": "/tmp/output",
     "batch_id": 0,
     "batch_pos": 0,
     "slurm_id": "12345",
@@ -35,7 +35,7 @@ full_task_data = {
     "pid": "problem_002",
     "start_time": 1620000000.0,
     "end_time": 1620003600.0,
-    "time_taken": 3600.0,
+    "seconds_taken": 3600.0,
 }
 
 
@@ -54,6 +54,15 @@ def test_task_uid():
     task = Task(**full_task_data)
     uid = task.uid
     assert uid == "exp_002_task_002_problem_002_123", f"Unexpected uid: {uid}"
+
+    task_fields = list(Task.model_fields.keys())
+    for field in task_fields:
+        assert (
+            field in full_task_data
+        ), f"Field {field} missing in full_task_data, so test may be incomplete."
+        assert full_task_data[field] == getattr(
+            task, field
+        ), f"Field {field} value mismatch: expected {full_task_data[field]}, got {getattr(task, field)}"
 
 
 @pytest.mark.parametrize("full", [True, False])
