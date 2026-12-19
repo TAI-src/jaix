@@ -65,7 +65,7 @@ class ExperimentStep(ConfigurableObject):
 
     def task_work_dir(self, task: Task) -> Path:
         raise NotImplementedError(
-            "Not implemented: ExperimentStep.output_dir() must be implemented in subclasses."
+            "Not implemented: ExperimentStep.task_work_dir() must be implemented in subclasses."
         )
 
     def _generate_tasks(self) -> list[Task]:
@@ -123,7 +123,7 @@ class ExperimentStep(ConfigurableObject):
         # Issue URL: https://github.com/TAI-src/jaix/issues/344
         if task.work_dir is None:
             raise ValueError(
-                "Task output_dir is not set. Please set it before running the task."
+                "Task work_dir is not set. Please set it before running the task."
             )
         logger.info(f"Running task {task.uid} with seed {task.seed}.")
         os.makedirs(task.work_dir, exist_ok=True)
