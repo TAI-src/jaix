@@ -37,6 +37,7 @@ class ExperimentConfig(Config):
         force_recompute: bool = False,  # whether to force recompute of the experiment
     ):
         # TODO: add classes as names?
+        # Issue URL: https://github.com/TAI-src/jaix/issues/353
         super().__init__()
         self.h_name = h_name
         self.force_recompute = force_recompute
@@ -111,6 +112,7 @@ class Experiment(ConfigurableObject):
         self, mode: ExperimentMode, exp_step_name: str | None = None, **kwargs
     ) -> Path | str:
         # TODO: add kwargs and experiment-step specific execution parameters
+        # Issue URL: https://github.com/TAI-src/jaix/issues/352
 
         # Identify the experiment step to run based on the provided name (if provided)
         exp_step = None
@@ -149,14 +151,17 @@ class Experiment(ConfigurableObject):
         batching_config: BatcherConfig,
     ) -> Path | str:
         # TODO: potentially add more filter options for tasks later
+        # Issue URL: https://github.com/TAI-src/jaix/issues/351
         last_task_dir = self._task_dir(exp_step, increment=False)
         if last_task_dir.exists() and not self.force_recompute:
             # This experiment step has been planned (and executed) before
             # We plan based on this to retain previous info
             # TODO: For now, the only failed state is TaskState.F, but we may want to add more failed states later. Filtering for TaskState.F is a temporary solution until we have a more robust way of handling failed tasks.
+            # Issue URL: https://github.com/TAI-src/jaix/issues/350
             tasks = TaskFactory.from_dir(Task, last_task_dir, state=TaskState.F)
         else:
             # TODO: identify the correct experiment step for force_recompute
+            # Issue URL: https://github.com/TAI-src/jaix/issues/349
             # plan all tasks for the experiment step
             tasks = exp_step.generate_tasks()
         # Create new task directory for this execution of the experiment step

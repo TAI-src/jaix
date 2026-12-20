@@ -253,6 +253,7 @@ def test_plan_step(failed, done, running, force_recompute, tmp_path):
         assert task.state == TaskState.PL
         if force_recompute:
             # TODO: This is a bit of a hack, but we should probably have a better way to handle this in the future. For now, we will just check that the exec_num is reset to 0 if force_recompute is True.
+            # Issue URL: https://github.com/TAI-src/jaix/issues/354
             assert (
                 task.exec_num == 0
             )  # If force_recompute is True, the exec_num should be reset to 0
