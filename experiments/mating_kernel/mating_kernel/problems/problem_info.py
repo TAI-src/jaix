@@ -1,7 +1,8 @@
 from typing import Self
 
-from jaix.env.utils.problem.static_problem import StaticProblem
 from pydantic import BaseModel
+
+from jaix.env.utils.problem.static_problem import StaticProblem
 
 
 class ProblemInfo(BaseModel):
