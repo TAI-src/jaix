@@ -98,10 +98,12 @@ class Experiment(ConfigurableObject):
         exp_step: ExperimentStep,
         increment: bool = False,
     ) -> Path:
-        task_folder_name = f"{exp_step.name}_{exp_step.task_id}_"
-        exec_num = get_execution_num(self.task_dir, f"{task_folder_name}*")
-        if not increment:
-            exec_num -= 1
+        task_folder_name = f"{exp_step.name}_{exp_step.task_id}-"
+        exec_num = get_execution_num(self.task_dir, f"{task_folder_name}")
+        if (
+            increment
+        ):  # i.e., we are planning a new execution of this experiment step, so we need to increment the execution number
+            exec_num += 1
         task_folder = self.task_dir / f"{task_folder_name}{exec_num}"
         return task_folder
 
@@ -148,15 +150,13 @@ class Experiment(ConfigurableObject):
     ) -> Path | str:
         # TODO: potentially add more filter options for tasks later
         last_task_dir = self._task_dir(exp_step, increment=False)
-        if last_task_dir.exists():
+        if last_task_dir.exists() and not self.force_recompute:
             # This experiment step has been planned (and executed) before
             # We plan based on this to retain previous info
-            if self.force_recompute:
-                tasks = TaskFactory.from_dir(Task, last_task_dir)
-            else:
-                # TODO: For now, the only failed state is TaskState.F, but we may want to add more failed states later. Filtering for TaskState.F is a temporary solution until we have a more robust way of handling failed tasks.
-                tasks = TaskFactory.from_dir(Task, last_task_dir, state=TaskState.F)
+            # TODO: For now, the only failed state is TaskState.F, but we may want to add more failed states later. Filtering for TaskState.F is a temporary solution until we have a more robust way of handling failed tasks.
+            tasks = TaskFactory.from_dir(Task, last_task_dir, state=TaskState.F)
         else:
+            # TODO: identify the correct experiment step for force_recompute
             # plan all tasks for the experiment step
             tasks = exp_step.generate_tasks()
         # Create new task directory for this execution of the experiment step
