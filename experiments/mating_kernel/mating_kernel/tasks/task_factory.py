@@ -1,6 +1,4 @@
-import json
 import logging
-import os
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +6,7 @@ from pydantic import ValidationError
 
 from mating_kernel.problems.mk_suite import MKSuite, MKSuiteConfig
 from mating_kernel.tasks.task import Task
+from mating_kernel.utils.model_read_write import from_file, to_file
 
 logger = logging.getLogger(__name__)
 
@@ -20,12 +19,8 @@ class TaskFactory:
         """
         Load a Task from a JSON file.
         """
-        file_path = Path(file_path)
-        if not file_path.exists():
-            raise FileNotFoundError(f"File {file_path} does not exist.")
-        data = json.loads(Path(file_path).read_text())
-        task = task_model.model_validate(data)
-        logger.debug(f"Loaded task {data.get('uid', 'unknown')} from {file_path}")
+        task = from_file(task_model, file_path)
+        logger.debug(f"Loaded task {task.uid} from {file_path}")
         return task
 
     @classmethod
@@ -33,15 +28,7 @@ class TaskFactory:
         """
         Write a Task to a JSON file.
         """
-        file_path = Path(file_path)
-        os.makedirs(file_path.parent, exist_ok=True)
-        if cls.task_file_format != "json":
-            raise NotImplementedError(
-                f"Task file format {cls.task_file_format} not supported."
-            )
-        else:  # JSON format
-            data = task.model_dump(mode="json")
-            file_path.write_text(json.dumps(data, indent=2))
+        file_path = to_file(task, file_path, mode=cls.task_file_format)
         logger.debug(f"Saved task {task.uid} to {file_path}")
         return file_path
 

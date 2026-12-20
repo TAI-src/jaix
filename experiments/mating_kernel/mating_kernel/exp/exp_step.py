@@ -72,7 +72,12 @@ class ExperimentStep(ConfigurableObject):
         """
         Can be overridden in subclasses to generate multiple tasks for a single experiment step.
         """
-        task = Task(task_id=self.task_id, exp_id=self.exp_id, seed=self.seed)
+        task = Task(
+            task_id=self.task_id,
+            exp_id=self.exp_id,
+            seed=self.seed,
+            exp_step_name=self.name,
+        )
         return [task]
 
     def generate_tasks(self) -> list[Task]:
@@ -125,6 +130,10 @@ class ExperimentStep(ConfigurableObject):
             raise ValueError(
                 "Task work_dir is not set. Please set it before running the task."
             )
+        if task.task_file is None:
+            raise ValueError(
+                "Task task_file is not set. Please set it before running the task."
+            )
         logger.info(f"Running task {task.uid} with seed {task.seed}.")
         os.makedirs(task.work_dir, exist_ok=True)
         # if we are on slurm, we can also set the id
@@ -147,6 +156,7 @@ class ExperimentStep(ConfigurableObject):
         finally:
             task.end_time = time.perf_counter()
             task.seconds_taken = task.end_time - task.start_time
+        task.commit()
         return task
 
 

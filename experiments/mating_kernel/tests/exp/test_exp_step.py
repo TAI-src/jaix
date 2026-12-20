@@ -1,4 +1,5 @@
 import pytest
+from pathlib import Path
 from mating_kernel.exp.exp_step import (
     ExecutionConfig,
     ExperimentStep,
@@ -123,6 +124,11 @@ def test_run_task(seed, tmp_path):
     )
     task = exp_step.generate_tasks()[0]
     assert task.state == TaskState.PL
+    with pytest.raises(ValueError):
+        # Missing task file should raise ValueError
+        exp_step.run_task(task)
+    task.task_file = str(tmp_path / f"{task.uid}.json")
+    assert not Path(task.task_file).exists()
     task = exp_step.run_task(task)
     if seed == 2:
         assert task.state == TaskState.F
@@ -135,6 +141,7 @@ def test_run_task(seed, tmp_path):
     assert task.start_time is not None
     assert task.end_time is not None
     assert task.seconds_taken is not None and task.seconds_taken > 0
+    assert Path(task.task_file).exists()
 
 
 def test_run_batch(tmp_path):
@@ -148,6 +155,8 @@ def test_run_batch(tmp_path):
         exp_dir=tmp_path,
     )
     tasks = exp_step.generate_tasks()
+    for task in tasks:
+        task.task_file = str(tmp_path / f"{task.uid}.json")
     assert len(tasks) == 3
     tasks = exp_step.run_batch(tasks)
     for task in tasks:

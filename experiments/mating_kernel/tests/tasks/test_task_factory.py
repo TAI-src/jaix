@@ -3,7 +3,7 @@ import json
 import numpy as np
 import pytest
 from mating_kernel.problems.mk_suite import MKSuite, MKSuiteConfig
-from mating_kernel.tasks.task import Task
+from mating_kernel.tasks.task import Task, TaskState
 from mating_kernel.tasks.task_factory import TaskFactory
 
 from .test_batcher import generate_dummy_tasks
@@ -72,6 +72,33 @@ def test_filter_tasks():
         for task in mixed_tasks
     )
     assert len(mixed_tasks) == 1  # Only one task matches all criteria
+
+
+@pytest.mark.parametrize(
+    "state", [TaskState.F, TaskState.CD, TaskState.R, TaskState.PL]
+)
+def test_filter_tasks_state(state):
+    num_dict = {
+        TaskState.F: 2,
+        TaskState.CD: 3,
+        TaskState.R: 4,
+        TaskState.PL: 1,
+    }
+    assert sum(num_dict.values()) == 10  # Ensure total is 10 for our dummy tasks
+    tasks = generate_dummy_tasks(10)
+    for i, task in enumerate(tasks):
+        if i < num_dict[TaskState.F]:
+            task.state = TaskState.F
+        elif i < num_dict[TaskState.F] + num_dict[TaskState.CD]:
+            task.state = TaskState.CD
+        elif i < num_dict[TaskState.F] + num_dict[TaskState.CD] + num_dict[TaskState.R]:
+            task.state = TaskState.R
+        else:
+            task.state = TaskState.PL
+
+    filtered_tasks = TaskFactory.filter_tasks(tasks, state=state)
+    assert all(task.state == state for task in filtered_tasks)
+    assert len(filtered_tasks) == num_dict[state]
 
 
 def test_from_dir(tmp_path):
