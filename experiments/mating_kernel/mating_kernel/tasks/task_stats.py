@@ -1,5 +1,6 @@
-from mating_kernel.tasks.task import Task, TaskState
 import pandas as pd
+
+from mating_kernel.tasks.task import Task, TaskState
 
 
 def get_task_df(tasks: list[Task], last_only: bool = True) -> pd.DataFrame:

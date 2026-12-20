@@ -1,10 +1,14 @@
-from pydantic import BaseModel
-from pathlib import Path
 import json
 import os
+from pathlib import Path
+from typing import TypeVar
+
+from pydantic import BaseModel
+
+T = TypeVar("T", bound=BaseModel)
 
 
-def from_file(model: type[BaseModel], file_path: str | Path) -> BaseModel:
+def from_file(model: type[T], file_path: str | Path) -> T:
     """
     Load a Task from a JSON file.
     """

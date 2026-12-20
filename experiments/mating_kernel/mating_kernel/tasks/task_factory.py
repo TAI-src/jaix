@@ -19,7 +19,7 @@ class TaskFactory:
         """
         Load a Task from a JSON file.
         """
-        task = from_file(task_model, file_path)
+        task: Task = from_file(task_model, file_path)
         logger.debug(f"Loaded task {task.uid} from {file_path}")
         return task
 

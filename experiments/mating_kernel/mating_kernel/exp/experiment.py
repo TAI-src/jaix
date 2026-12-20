@@ -1,22 +1,23 @@
 import logging
 import os
+from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from datetime import datetime
 
 from ttex.config import Config, ConfigurableObject
 from ttex.config import ConfigurableObjectFactory as COF
 
 from mating_kernel.exp.exp_step import (
+    ExecutionConfig,
     ExperimentStep,
     ExperimentStepConfig,
 )
 from mating_kernel.tasks.batcher import Batcher, BatcherConfig
 from mating_kernel.tasks.task import Task, TaskState
 from mating_kernel.tasks.task_factory import TaskFactory
+from mating_kernel.tasks.task_stats import get_task_df, get_task_stats
 from mating_kernel.utils.execution_num import get_execution_num
 from mating_kernel.utils.hash_dict import hash_dict
-from mating_kernel.tasks.task_stats import get_task_df, get_task_stats
 
 logger = logging.getLogger(__name__)
 
@@ -49,12 +50,12 @@ class Experiment(ConfigurableObject):
     def __init__(self, config: ExperimentConfig):
         super().__init__(config)
         self.exp_id = Experiment.get_exp_id(self.exp_steps)
-        self.out_dir = Path(self.out_dir) / self.h_name
+        self.out_dir: Path = Path(self.out_dir) / self.h_name
         self.task_dir = self.out_dir / "tasks"
         self.results_dir = self.out_dir / "results"
         self.scripts_dir = self.out_dir / "scripts"
 
-        self.exp_steps_instances = {}
+        self.exp_steps_instances: dict[str, tuple[ExperimentStep, ExecutionConfig]] = {}
         for exp_step_config in self.exp_steps:
             exp_step = COF.create(
                 exp_step_config.experiment_step_class,
