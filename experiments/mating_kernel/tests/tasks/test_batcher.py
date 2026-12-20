@@ -29,6 +29,7 @@ def generate_dummy_tasks(num_tasks):
             task_id=f"task_{i%3:03d}",  # 3 different task_ids to test by_attributes
             exp_id="exp_001",
             seed=i,
+            exp_step_name="step_001",
         )
         tasks.append(task)
     return tasks

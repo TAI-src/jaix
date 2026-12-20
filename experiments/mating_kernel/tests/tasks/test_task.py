@@ -19,6 +19,7 @@ min_task_data = {
     "task_id": "task_001",
     "exp_id": "exp_001",
     "seed": 42,
+    "exp_step_name": "step_001",
 }
 full_task_data = {
     "task_id": "task_002",
@@ -36,6 +37,9 @@ full_task_data = {
     "start_time": 1620000000.0,
     "end_time": 1620003600.0,
     "seconds_taken": 3600.0,
+    "exp_step_name": "step_002",
+    "exec_num": 1,
+    "task_file": "/tmp/task_002.json",
 }
 
 
@@ -78,3 +82,58 @@ def test_dump_load(full, tmp_path):
     data_loaded = json.loads(output_file.read_text())
     task_loaded = Task.model_validate(data_loaded)
     assert task == task_loaded, f"Loaded task does not match original: {task_loaded}"
+
+
+def test_commit_without_task_file():
+    task = Task(**min_task_data)
+    with pytest.raises(ValueError):
+        task.commit()
+
+
+def test_commit_with_task_file(tmp_path):
+    task = Task(**min_task_data)
+    task_file = tmp_path / f"{task.uid}.json"
+    task.task_file = str(task_file)
+    task.commit()
+    assert task_file.exists(), "Task file was not created."
+    data_loaded = json.loads(task_file.read_text())
+    task_loaded = Task.model_validate(data_loaded)
+    assert task == task_loaded, "Committed task does not match the original."
+
+
+@pytest.mark.parametrize("full", [True, False])
+@pytest.mark.parametrize("commit", [True, False])
+def test_plan(commit, full, tmp_path):
+    if full:
+        task = Task(**full_task_data)
+    else:
+        task = Task(**min_task_data)
+    task.exec_num = None
+    task_file = tmp_path / f"{task.uid}.json"
+    task.plan(task_file=str(task_file), commit=commit)
+    assert task.state == TaskState.PL, "Task state should be PL after planning."
+    assert task.task_file == str(task_file), "Task file path not set correctly."
+    assert task.exec_num == 0, "Execution number should be 0 after planning."
+    assert task.slurm_id is None, "Slurm ID should be None after planning."
+    assert task.start_time is None, "Start time should be None after planning."
+    assert task.end_time is None, "End time should be None after planning."
+    assert task.seconds_taken is None, "Seconds taken should be None after planning."
+
+    if commit:
+        assert task_file.exists(), "Task file was not created during plan."
+        data_loaded = json.loads(task_file.read_text())
+        task_loaded = Task.model_validate(data_loaded)
+        assert task == task_loaded, "Planned task does not match the original."
+    else:
+        assert (
+            not task_file.exists()
+        ), "Task file should not be created when commit=False."
+
+    task.plan(task_file=str(task_file), commit=commit)
+    assert task.exec_num == 1, "Execution number should increment after re-planning."
+    if commit:
+        data_loaded = json.loads(task_file.read_text())
+        task_loaded = Task.model_validate(data_loaded)
+        assert (
+            task_loaded.exec_num == 1
+        ), "Execution number in file should increment after re-planning."
