@@ -17,10 +17,15 @@ def get_task_df(tasks: list[Task], last_only: bool = True) -> pd.DataFrame:
             }
         )
 
-    df = pd.DataFrame(results)
+    df = pd.DataFrame(
+        results,
+        columns=["exp_step", "task_id", "state", "duration", "slurm_id", "exec_num"],
+    )
+    if df.empty:
+        return df
     if last_only:
         # only keep the latest execution number for each task
-        df = df.loc[df.groupby("task_id")["exec_num"].idxmax()]
+        df = df.loc[df.groupby(["exp_step", "task_id"])["exec_num"].idxmax()]
     return df
 
 
