@@ -6,12 +6,12 @@ from pathlib import Path
 from typing import ClassVar
 
 import pandas as pd
+from jaix.env.utils.problem.static_problem import StaticProblem
 from pymoo.algorithms.moo.nsga2 import NSGA2, binary_tournament
 from pymoo.core.algorithm import Algorithm
 from pymoo.core.result import Result as PymooResult
 from pymoo.optimize import minimize
 
-from jaix.env.utils.problem.static_problem import StaticProblem
 from mating_kernel.exp.exp import Experiment
 from mating_kernel.exp.utils.batch import Batch
 from mating_kernel.exp.utils.factory import ExperimentMode, ResultsConfig

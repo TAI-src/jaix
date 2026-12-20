@@ -1,17 +1,18 @@
-from .test_exp_step import DummyExperimentStep, get_exp_step_config
+import logging
+import os
+from pathlib import Path
+
+import pytest
 from mating_kernel.exp.experiment import (
     Experiment,
     ExperimentConfig,
     ExperimentMode,
 )
-from mating_kernel.tasks.batcher import BatcherConfig
-from ..tasks.test_batcher import generate_dummy_tasks
-from pathlib import Path
-import pytest
-from mating_kernel.tasks.task import TaskState, Task
+from mating_kernel.tasks.task import Task, TaskState
 from mating_kernel.tasks.task_factory import TaskFactory
 from mating_kernel.utils.execution_num import get_execution_num
-import os
+
+from .test_exp_step import get_exp_step_config
 
 
 def get_experiment_config(
@@ -302,7 +303,7 @@ def test_run_method(tmp_path):
     config = get_experiment_config(
         slurm=False,
         mk_suite=False,
-        log_level=40,
+        log_level=logging.getLogger().getEffectiveLevel(),
         reps=5,
         force_recompute=False,
         out_dir=tmp_path,

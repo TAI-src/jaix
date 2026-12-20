@@ -20,7 +20,7 @@ class ExecutionConfig(Config):
         self,
         batching_config: BatcherConfig,
         slurm_config: SlurmConfig | None = None,
-        log_level: int = 40,  # logging level
+        log_level: int = 30,  # logging level
     ):
         super().__init__()
         self.batching_config = batching_config
