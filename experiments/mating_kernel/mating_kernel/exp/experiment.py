@@ -18,6 +18,7 @@ from mating_kernel.tasks.task_factory import TaskFactory
 from mating_kernel.tasks.task_stats import get_task_df, get_task_stats
 from mating_kernel.utils.execution_num import get_execution_num
 from mating_kernel.utils.hash_dict import hash_dict
+from mating_kernel.utils.log_level import set_log_level
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,7 @@ class ExperimentConfig(Config):
         h_name: str,  # human readable name for the experiment
         out_dir: str | Path,  # output directory for the experiment
         exp_steps: list[ExperimentStepConfig],  # list of experiment steps
+        default_log_level: int = 30,  # default logging level
         force_recompute: bool = False,  # whether to force recompute of the experiment
     ):
         # TODO: add classes as names?
@@ -41,7 +43,8 @@ class ExperimentConfig(Config):
         super().__init__()
         self.h_name = h_name
         self.force_recompute = force_recompute
-        self.out_dir = Path(out_dir)
+        self.out_dir = str(out_dir)
+        self.default_log_level = default_log_level
         self.exp_steps = exp_steps
 
 
@@ -79,6 +82,9 @@ class Experiment(ConfigurableObject):
 
         # Initial validation done, set up folders for the experiment
         self._setup_dirs()
+        logger.info(
+            f"Initialized Experiment {self.h_name} with ID {self.exp_id}. Output directory: {self.out_dir}"
+        )
 
     @staticmethod
     def get_exp_id(exp_steps: list[ExperimentStepConfig]) -> str:
@@ -124,6 +130,7 @@ class Experiment(ConfigurableObject):
                 )
             else:
                 exp_step, exec_config = self.exp_steps_instances[exp_step_name]
+                set_log_level(exec_config.log_level, initial_setup=False)
         if (
             mode == ExperimentMode.PLAN
             and exp_step is not None
