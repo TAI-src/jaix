@@ -1,5 +1,3 @@
-from ttex.config import ConfigFactory as COF
-
 from mating_kernel.exp.experiment import Experiment
 from mating_kernel.utils.exp_parser import parse_args
 from mating_kernel.utils.log_level import set_log_level

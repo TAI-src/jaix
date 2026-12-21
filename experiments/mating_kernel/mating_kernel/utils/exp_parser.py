@@ -40,7 +40,10 @@ def state_parser() -> argparse.ArgumentParser:
 def plan_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Plan an experiment.")
     parser.add_argument(
-        "--exp_step_name", type=str, help="Name of the experiment step to plan."
+        "--exp_step_name",
+        type=str,
+        help="Name of the experiment step to plan.",
+        required=True,
     )
     return parser
 
@@ -100,12 +103,12 @@ def parse_args(argv: list[str] | None = None) -> tuple[ExperimentConfig, dict]:
         raise TypeError(
             f"Configuration file {args.config_file} does not contain a valid ExperimentConfig."
         )
+    mode_parser = experiment_parser(mode=ExperimentMode(args.mode))
+    mode_args = mode_parser.parse_args(unknown_args)
+
     copy_config_file_to_out_dir(
         args.config_file, experiment_config.out_dir, experiment_config.h_name
     )
-
-    mode_parser = experiment_parser(mode=ExperimentMode(args.mode))
-    mode_args = mode_parser.parse_args(unknown_args)
     mode_args_dict = vars(mode_args)
     mode_args_dict["mode"] = ExperimentMode(args.mode)
     return experiment_config, mode_args_dict
