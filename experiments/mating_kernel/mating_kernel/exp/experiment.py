@@ -19,6 +19,8 @@ from mating_kernel.tasks.task_stats import get_task_df, get_task_stats
 from mating_kernel.utils.execution_num import get_execution_num
 from mating_kernel.utils.hash_dict import hash_dict
 from mating_kernel.utils.log_level import set_log_level
+from mating_kernel.exp.utils.create_script import ScriptGenerator
+from mating_kernel.exp.slurm import SlurmConfig
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +60,7 @@ class Experiment(ConfigurableObject):
         self.task_dir = self.out_dir / "tasks"
         self.results_dir = self.out_dir / "results"
         self.scripts_dir = self.out_dir / "scripts"
+        self.log_dir = self.out_dir / "logs"
 
         self.exp_steps_instances: dict[str, tuple[ExperimentStep, ExecutionConfig]] = {}
         for exp_step_config in self.exp_steps:
@@ -99,6 +102,7 @@ class Experiment(ConfigurableObject):
         os.makedirs(self.task_dir, exist_ok=True)
         os.makedirs(self.results_dir, exist_ok=True)
         os.makedirs(self.scripts_dir, exist_ok=True)
+        os.makedirs(self.log_dir, exist_ok=True)
 
     def _task_dir(
         self,
@@ -136,7 +140,22 @@ class Experiment(ConfigurableObject):
             and exp_step is not None
             and exec_config is not None
         ):
-            return self.plan_step(exp_step, exec_config.batching_config)
+            if "python_path" not in kwargs or "script_path" not in kwargs:
+                raise ValueError(
+                    "python_path and script_path must be provided for planning an experiment step."
+                )
+            task_dir, num_batches = self.plan_step(
+                exp_step, exec_config.batching_config, **kwargs
+            )
+            self.create_start_scripts(
+                exp_step=exp_step,
+                python_path=str(kwargs.get("python_path")),
+                script_path=str(kwargs.get("script_path")),
+                num_batches=num_batches,
+                slurm_config=exec_config.slurm_config,
+            )
+            return task_dir
+
         elif mode == ExperimentMode.STATE:
             last_only = kwargs.get("last_only", True)
             return self.state(last_only=last_only)
@@ -152,11 +171,38 @@ class Experiment(ConfigurableObject):
                 f"Invalid mode {mode} or experiment step name {exp_step_name} for running the experiment."
             )
 
+    def create_start_scripts(
+        self,
+        exp_step: ExperimentStep,
+        python_path: str,
+        script_path: str,
+        num_batches: int,
+        slurm_config: SlurmConfig | None = None,
+    ):
+        start_command = f"PYTHONUNBUFFERED=1 {python_path} {script_path} --exp_step_name {exp_step.name} --mode {ExperimentMode.RUN.value}"
+        local_script_path = self.scripts_dir / f"run_{exp_step.name}_local.sh"
+        ScriptGenerator.generate_local_script(
+            command=start_command,
+            local_script_path=local_script_path,
+            num_batches=num_batches,
+        )
+        if slurm_config is not None:
+            slurm_script_path = self.scripts_dir / f"run_{exp_step.name}_slurm.sh"
+            job_name = f"{self.h_name}_{exp_step.name}"
+            ScriptGenerator.generate_slurm_script(
+                command=start_command,
+                slurm_script_path=slurm_script_path,
+                config=slurm_config,
+                job_name=job_name,
+                log_dir=self.log_dir / job_name,
+                num_batches=num_batches,
+            )
+
     def plan_step(
         self,
         exp_step: ExperimentStep,
         batching_config: BatcherConfig,
-    ) -> Path | str:
+    ) -> tuple[Path, int]:
         # TODO: potentially add more filter options for tasks later
         # Issue URL: https://github.com/TAI-src/jaix/issues/351
         last_task_dir = self._task_dir(exp_step, increment=False)
@@ -181,7 +227,8 @@ class Experiment(ConfigurableObject):
         logger.info(
             f"Planned {len(tasks)} tasks for experiment step {exp_step.name} into {len(batches)} batches."
         )
-        return new_task_dir
+
+        return new_task_dir, len(batches)
 
     def state(self, last_only: bool = True) -> Path | str:
         tasks = TaskFactory.from_dir(Task, self.task_dir)

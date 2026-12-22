@@ -45,6 +45,18 @@ def plan_parser() -> argparse.ArgumentParser:
         help="Name of the experiment step to plan.",
         required=True,
     )
+    parser.add_argument(
+        "--python_path",
+        type=str,
+        help="Path to the Python interpreter to use for running the experiment.",
+        default=".venv/bin/python",
+    )
+    parser.add_argument(
+        "--script_path",
+        type=str,
+        default="run_experiment.py",
+        help="Path to the script that runs the experiment.",
+    )
     return parser
 
 
